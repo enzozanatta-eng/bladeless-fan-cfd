@@ -1,0 +1,18 @@
+#!/bin/bash
+# usage: ./Allrun CASE [ITERS]   steady MRF RANS: 300 iterations first order, then second order (linearUpwindV)
+source /opt/openfoam12/etc/bashrc
+export OMPI_MCA_btl_vader_single_copy_mechanism=none
+CASE=$1; IT=${2:-2500}; NP=8
+cd $CASE
+if [ ! -f log.run1 ] || ! grep -q "^End" log.run1; then
+    foamDictionary -entry endTime -set 300 system/controlDict > /dev/null
+    foamDictionary -entry writeInterval -set 300 system/controlDict > /dev/null
+    mpirun -np $NP foamRun -parallel > log.run1 2>&1
+fi
+foamDictionary -entry "divSchemes/div(phi,U)" -set "bounded Gauss linearUpwindV grad(U)" system/fvSchemes > /dev/null
+foamDictionary -entry "divSchemes/div(phi,k)" -set "bounded Gauss linearUpwind grad(k)" system/fvSchemes > /dev/null
+foamDictionary -entry "divSchemes/div(phi,omega)" -set "bounded Gauss linearUpwind grad(omega)" system/fvSchemes > /dev/null
+foamDictionary -entry endTime -set $IT system/controlDict > /dev/null
+foamDictionary -entry writeInterval -set 250 system/controlDict > /dev/null
+mpirun -np $NP foamRun -parallel > log.run2 2>&1
+echo RUN DONE

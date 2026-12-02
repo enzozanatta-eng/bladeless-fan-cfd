@@ -1,0 +1,28 @@
+#!/bin/bash
+# usage: ./Allmesh CASE BG RPM   (run from the project folder inside WSL)
+source /opt/openfoam12/etc/bashrc
+set -e
+export OMPI_MCA_btl_vader_single_copy_mechanism=none
+CASE=$1; BG=${2:-0.04}; RPM=${3:-9000}; NP=8
+SRC=$(cd "$(dirname "$0")" && pwd)
+mkdir -p $CASE && cd $CASE
+[ -f $SRC/geometry.tgz ] && tar xzf $SRC/geometry.tgz || python3 $SRC/cad3d.py . > log.cad 2>&1
+PYTHONPATH=$SRC python3 $SRC/make_case.py . --bg $BG --rpm $RPM --np $NP
+blockMesh > log.blockMesh 2>&1
+surfaceFeatures > log.surfaceFeatures 2>&1
+decomposePar -force > log.decomposePar 2>&1
+mpirun -np $NP snappyHexMesh -overwrite -parallel > log.snappyHexMesh 2>&1
+# rebuild the full mesh, drop the cells trapped between overlapping impeller surfaces (disconnected pockets),
+# then decompose mesh and the 0/ fields (patch names matched by regex)
+reconstructPar -constant > log.reconstructPar 2>&1
+rm -rf processor*
+cat > system/topoSetDict <<'EOF2'
+FoamFile { format ascii; class dictionary; object topoSetDict; }
+actions ( { name mainRegion; type cellSet; action new; source regionToCell; insidePoints ((2.0 0.7 1.2)); } );
+EOF2
+topoSet -constant > log.topoSet 2>&1
+subsetMesh mainRegion -overwrite > log.subsetMesh 2>&1
+decomposePar -force > log.decomposePar2 2>&1
+mpirun -np $NP checkMesh -parallel -constant > log.checkMesh 2>&1 || true
+grep -E "cells:|Mesh OK|Failed|non-orthogonality|skewness" log.checkMesh | head
+echo MESH DONE

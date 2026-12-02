@@ -1,0 +1,23 @@
+FoamFile { format ascii; class dictionary; object samplePlanes; }
+
+    planes
+    {
+        type            surfaces;
+        libs            ("libsampling.so");
+        writeControl    writeTime;
+        surfaceFormat   vtk;
+        formatOptions   { vtk { format ascii; } }
+        fields          ( U p );
+        interpolationScheme cellPoint;
+        surfaces
+        (
+            midY  { type cutPlane; planeType pointAndNormal; point (0 0 0);     normal (0 1 0); interpolate false; }
+            midZ  { type cutPlane; planeType pointAndNormal; point (0 0 0.402); normal (0 0 1); interpolate false; }
+            x009  { type cutPlane; planeType pointAndNormal; point (0.0905 0 0); normal (1 0 0); interpolate false; }
+            x030  { type cutPlane; planeType pointAndNormal; point (0.30 0 0);   normal (1 0 0); interpolate false; }
+            x060  { type cutPlane; planeType pointAndNormal; point (0.60 0 0);   normal (1 0 0); interpolate false; }
+            x100  { type cutPlane; planeType pointAndNormal; point (1.00 0 0);   normal (1 0 0); interpolate false; }
+            x150  { type cutPlane; planeType pointAndNormal; point (1.50 0 0);   normal (1 0 0); interpolate false; }
+            baseZ { type cutPlane; planeType pointAndNormal; point (0 0 0.135); normal (0 0 1); interpolate false; }
+        );
+    }
